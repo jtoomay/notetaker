@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { NotebookPen, StickyNote } from 'lucide-react'
 import { useActiveNote } from '../context/ActiveNoteContext'
 import { useDebounce } from '../hooks/useDebounce'
+import { useFolders } from '../hooks/useFolders'
 import { useNotes } from '../hooks/useNotes'
 import { getCurrentUserId } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import type { Note, NoteUpdate } from '../types/notes'
+import { formatRelativeLong, stripHtml } from '../utils/format'
 import { RichTextEditor } from './RichTextEditor'
 import { SaveIndicator } from './SaveIndicator'
 
@@ -39,10 +42,18 @@ function noteToForm(note: Note): NoteFormState {
   }
 }
 
+function countWords(html: string): number {
+  const text = stripHtml(html).trim()
+  if (!text) return 0
+  return text.split(/\s+/).length
+}
+
 export function NoteEditor() {
   const queryClient = useQueryClient()
-  const { activeNoteId, saveStatus, setSaveStatus } = useActiveNote()
+  const { activeNoteId, saveStatus, setSaveStatus, createNewNote, isCreatingNote } =
+    useActiveNote()
   const { data: notes = [] } = useNotes()
+  const { data: folders = [] } = useFolders()
 
   const activeNote = notes.find((note) => note.id === activeNoteId)
 
@@ -126,6 +137,13 @@ export function NoteEditor() {
     })
   }, [activeNoteId, formSnapshot, hasUnsavedChanges, saveNote])
 
+  const handleCancel = useCallback(() => {
+    if (!activeNote) return
+    setForm(noteToForm(activeNote))
+    setHasUserEdited(false)
+    setSaveStatus('idle')
+  }, [activeNote, setSaveStatus])
+
   useEffect(() => {
     if (!activeNoteId || !hasUserEdited) return
     if (debouncedSnapshot === lastSavedPayloadRef.current) return
@@ -149,35 +167,66 @@ export function NoteEditor() {
     setForm(updater)
   }
 
-  if (!activeNoteId) {
+  if (!activeNoteId || !activeNote) {
     return (
-      <div className="flex h-full items-center justify-center px-6">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Select a note or create a new one to get started.
-        </p>
+      <div className="grid h-full place-items-center p-10">
+        <div className="flex max-w-[340px] flex-col items-center gap-3.5 text-center">
+          <div className="grid h-[72px] w-[72px] place-items-center rounded-2xl bg-surface shadow-nt-sm">
+            <StickyNote className="h-8 w-8 text-accent-400" strokeWidth={1.5} />
+          </div>
+          <h2 className="text-xl text-ink">No note selected</h2>
+          <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-500">
+            Choose a note from the sidebar to start reading, or create a new one to capture a
+            thought.
+          </p>
+          <button
+            type="button"
+            disabled={isCreatingNote}
+            onClick={() => void createNewNote()}
+            className="mt-1 flex items-center gap-2 rounded-md border border-accent px-3.5 py-2 text-sm text-accent transition hover:bg-accent/12 disabled:opacity-50"
+          >
+            <NotebookPen className="h-4 w-4" strokeWidth={1.75} />
+            {isCreatingNote ? 'Creating…' : 'New Note'}
+          </button>
+        </div>
       </div>
     )
   }
 
-  if (!activeNote) {
-    return (
-      <div className="flex h-full items-center justify-center px-6">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading note…</p>
-      </div>
-    )
-  }
+  const isNew = !activeNote.subject.trim() && !stripHtml(activeNote.body).trim()
+  const folderName = activeNote.group_id
+    ? folders.find((f) => f.id === activeNote.group_id)?.name ?? 'Unfiled'
+    : 'Unfiled'
+  const wordCount = countWords(form.body)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-3 dark:border-gray-800">
-        <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300">Edit note</h2>
-        <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-divider px-6 py-3.5">
+        <h1 className="text-base font-medium text-ink">{isNew ? 'New note' : 'Edit note'}</h1>
+        {!isNew && (
+          <span className="text-xs text-neutral-600 dark:text-neutral-600">
+            {formatRelativeLong(activeNote.updated_at)}
+          </span>
+        )}
+
+        <div className="ml-auto flex items-center gap-2.5">
           <SaveIndicator status={saveStatus} />
+          <span className="inline-flex items-center rounded-[6px] border border-accent px-2.5 py-0.5 text-[11px] tracking-wide text-accent">
+            {folderName}
+          </span>
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={!hasUnsavedChanges}
+            className="rounded-md border border-divider px-3 py-1.5 text-sm text-ink transition hover:bg-neutral-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Cancel
+          </button>
           <button
             type="button"
             onClick={performSave}
             disabled={!hasUnsavedChanges || isSaving}
-            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent transition hover:bg-accent/12 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Save
           </button>
@@ -185,32 +234,40 @@ export function NoteEditor() {
       </div>
 
       <form
-        className="flex min-h-0 flex-1 flex-col px-6 py-4"
+        className="min-h-0 flex-1 overflow-y-auto px-6 py-6"
         onSubmit={(e) => e.preventDefault()}
       >
-        <div className="mb-4 shrink-0">
-          <label htmlFor="subject" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Subject
-          </label>
-          <input
-            id="subject"
-            type="text"
-            value={form.subject}
-            onChange={(e) => updateForm((current) => ({ ...current, subject: e.target.value }))}
-            placeholder="Note subject"
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-          />
-        </div>
+        <div className="mx-auto flex max-w-5xl flex-col gap-5">
+          <div>
+            <label
+              htmlFor="subject"
+              className="mb-1.5 block text-xs text-neutral-600 dark:text-neutral-400"
+            >
+              Subject
+            </label>
+            <input
+              id="subject"
+              type="text"
+              value={form.subject}
+              onChange={(e) => updateForm((current) => ({ ...current, subject: e.target.value }))}
+              placeholder="Untitled note"
+              className="w-full rounded-md border border-divider bg-surface px-2.5 py-2.5 text-lg font-medium text-ink outline-none placeholder:text-neutral-500 focus:border-accent"
+            />
+          </div>
 
-        <div className="flex min-h-0 flex-1 flex-col">
-          <label className="mb-1 block shrink-0 text-sm font-medium text-gray-700 dark:text-gray-300">
-            Body
-          </label>
-          <div className="min-h-0 flex-1">
+          <div className="flex min-h-0 flex-col">
+            <label className="mb-1.5 block text-xs text-neutral-600 dark:text-neutral-400">
+              Body
+            </label>
             <RichTextEditor
               content={form.body}
               onChange={(html) => updateForm((current) => ({ ...current, body: html }))}
             />
+            <div className="mt-2 flex items-center gap-3 text-xs text-neutral-600 dark:text-neutral-600">
+              <span>{wordCount} word{wordCount === 1 ? '' : 's'}</span>
+              <span>·</span>
+              <span>Markdown supported</span>
+            </div>
           </div>
         </div>
       </form>

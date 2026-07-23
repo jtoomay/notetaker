@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Trash2 } from 'lucide-react'
 import { useActiveNote } from '../context/ActiveNoteContext'
 import { getNoteLabel } from '../hooks/useNotes'
 import { getCurrentUserId } from '../lib/auth'
@@ -51,13 +52,15 @@ export function DeleteNoteDialog({ note, open, onClose }: DeleteNoteDialogProps)
   if (!note) return null
 
   return (
-    <Dialog open={open} onClose={handleClose} title="Delete note">
-      <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-        This action is permanent and cannot be recovered. To confirm, type the note title below.
-      </p>
-
-      <p className="mb-2 text-sm font-medium text-gray-900 dark:text-white">
-        Type <span className="font-semibold">&quot;{noteTitle}&quot;</span> to confirm:
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      icon={<Trash2 className="h-5 w-5" strokeWidth={1.75} />}
+      title={`Delete "${noteTitle}"?`}
+    >
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        This note will be permanently removed. This action can&apos;t be undone. Type the note
+        title to confirm.
       </p>
 
       <input
@@ -65,14 +68,14 @@ export function DeleteNoteDialog({ note, open, onClose }: DeleteNoteDialogProps)
         value={confirmText}
         onChange={(e) => setConfirmText(e.target.value)}
         placeholder={noteTitle}
-        className="mb-4 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+        className="w-full rounded-md border border-divider bg-canvas px-3 py-2 text-sm text-ink outline-none placeholder:text-neutral-500 focus:border-accent"
       />
 
-      <div className="flex justify-between gap-3">
+      <div className="mt-2 flex justify-end gap-2">
         <button
           type="button"
           onClick={handleClose}
-          className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          className="rounded-md border border-divider px-3.5 py-1.5 text-sm text-ink transition hover:bg-neutral-500/10"
         >
           Cancel
         </button>
@@ -80,7 +83,7 @@ export function DeleteNoteDialog({ note, open, onClose }: DeleteNoteDialogProps)
           type="button"
           disabled={!canDelete || deleteMutation.isPending}
           onClick={() => deleteMutation.mutate(note.id)}
-          className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md border border-accent px-3.5 py-1.5 text-sm text-accent transition hover:bg-accent/12 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
         </button>

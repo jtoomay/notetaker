@@ -18,7 +18,7 @@ export function ResizableSidebar({ width, onResizeStart }: ResizableSidebarProps
         aria-orientation="vertical"
         aria-label="Resize sidebar"
         onMouseDown={onResizeStart}
-        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-blue-500/20 active:bg-blue-500/30"
+        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-accent/20 active:bg-accent/30"
       />
     </div>
   )

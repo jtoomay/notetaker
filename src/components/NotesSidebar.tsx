@@ -4,16 +4,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ChevronRight,
   Folder as FolderIcon,
+  FolderOpen,
   FolderPlus,
   NotebookPen,
+  Search,
   Star,
   Trash2,
 } from 'lucide-react'
 import { useActiveNote } from '../context/ActiveNoteContext'
-import { getNoteLabel, useNotes } from '../hooks/useNotes'
+import { getNoteLabel, getNotePreview, useNotes } from '../hooks/useNotes'
 import { useFolders } from '../hooks/useFolders'
 import { getCurrentUserId } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { formatRelativeShort } from '../utils/format'
 import type { Note } from '../types/notes'
 import type { Folder } from '../types/folders'
 import { DeleteNoteDialog } from './DeleteNoteDialog'
@@ -57,31 +60,20 @@ function SidebarSection({
       }
     >
       <h2
-        className={`px-2 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide transition-colors ${
-          isDragOver ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-500'
+        className={`px-2 pb-1.5 pt-3.5 text-[10px] font-medium uppercase tracking-widest transition-colors ${
+          isDragOver ? 'text-accent' : 'text-neutral-600 dark:text-neutral-600'
         }`}
       >
         {title}
       </h2>
       <ul
         className={`space-y-0.5 rounded-md transition-colors ${
-          isDragOver ? 'bg-blue-50 dark:bg-blue-500/10' : ''
+          isDragOver ? 'bg-accent/10' : ''
         }`}
       >
         {children}
       </ul>
     </section>
-  )
-}
-
-function IconTooltip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="group relative">
-      {children}
-      <span className="pointer-events-none absolute -top-8 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
-        {label}
-      </span>
-    </div>
   )
 }
 
@@ -99,6 +91,7 @@ function NoteItem({
   onDelete: () => void
 }) {
   const label = getNoteLabel(note)
+  const preview = getNotePreview(note)
 
   return (
     <li className="group/item">
@@ -108,58 +101,52 @@ function NoteItem({
           e.dataTransfer.setData(NOTE_DRAG_TYPE, note.id)
           e.dataTransfer.effectAllowed = 'move'
         }}
-        className={`flex items-center gap-1 rounded-md pr-1 transition ${
+        onClick={onSelect}
+        className={`flex cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-2 transition ${
           isActive
-            ? 'bg-gray-200 dark:bg-white/10'
-            : 'hover:bg-gray-100 dark:hover:bg-white/5'
+            ? 'bg-accent/12 shadow-[inset_0_0_0_1px_var(--color-accent-600)]'
+            : 'hover:bg-neutral-500/10'
         }`}
       >
-        <button
-          type="button"
-          onClick={onSelect}
-          className={`min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm ${
-            isActive
-              ? 'text-gray-900 dark:text-white'
-              : 'text-gray-700 dark:text-gray-300'
-          }`}
-        >
-          {label}
-        </button>
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm text-ink">{label}</span>
+          <span className="shrink-0 text-[11px] text-neutral-600 dark:text-neutral-600">
+            {formatRelativeShort(note.updated_at)}
+          </span>
+        </span>
 
-        {isActive && (
-          <div className="flex shrink-0 items-center gap-0.5 pr-1">
-            <IconTooltip label={note.favorite ? 'Remove from favorites' : 'Add to favorites'}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggleFavorite()
-                }}
-                aria-label={note.favorite ? 'Remove from favorites' : 'Add to favorites'}
-                className="rounded p-1 text-gray-400 transition-colors hover:text-amber-400"
-              >
-                <Star
-                  className={`h-4 w-4 transition-colors ${note.favorite ? 'fill-amber-400 text-amber-400' : ''}`}
-                  strokeWidth={1.75}
-                />
-              </button>
-            </IconTooltip>
-
-            <IconTooltip label="Delete Note">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onDelete()
-                }}
-                aria-label="Delete Note"
-                className="rounded p-1 text-gray-400 transition-colors hover:text-red-500"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-            </IconTooltip>
-          </div>
-        )}
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-xs text-neutral-600 dark:text-neutral-500">
+            {preview || 'No additional text'}
+          </span>
+          <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/item:opacity-100">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleFavorite()
+              }}
+              aria-label={note.favorite ? 'Remove from favorites' : 'Add to favorites'}
+              className="rounded p-1 text-neutral-500 hover:bg-neutral-500/15 hover:text-amber-400"
+            >
+              <Star
+                className={`h-3.5 w-3.5 ${note.favorite ? 'fill-amber-400 text-amber-400' : ''}`}
+                strokeWidth={1.75}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete()
+              }}
+              aria-label="Delete Note"
+              className="rounded p-1 text-neutral-500 hover:bg-neutral-500/15 hover:text-red-500"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </span>
+        </span>
       </div>
     </li>
   )
@@ -197,36 +184,38 @@ function FolderHeader({
         if (noteId) onDropNote(noteId)
       }}
       className={`group/folder flex items-center gap-1 rounded-md pr-1 transition ${
-        isDragOver ? 'bg-blue-100 dark:bg-blue-500/20' : 'hover:bg-gray-100 dark:hover:bg-white/5'
+        isDragOver ? 'bg-accent/15' : 'hover:bg-neutral-500/10'
       }`}
     >
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-sm text-gray-700 dark:text-gray-300"
+        className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-2 text-left text-sm text-ink"
       >
         <ChevronRight
-          className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+          className={`h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}
           strokeWidth={1.75}
         />
-        <FolderIcon className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.75} />
+        {isOpen ? (
+          <FolderOpen className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} />
+        ) : (
+          <FolderIcon className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} />
+        )}
         <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-        <span className="shrink-0 text-xs text-gray-400">{noteCount}</span>
+        <span className="shrink-0 text-xs text-neutral-600 dark:text-neutral-600">{noteCount}</span>
       </button>
 
-      <IconTooltip label="Delete Folder">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete()
-          }}
-          aria-label="Delete Folder"
-          className="rounded p-1 text-gray-400 opacity-0 transition-colors hover:text-red-500 group-hover/folder:opacity-100"
-        >
-          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-        </button>
-      </IconTooltip>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onDelete()
+        }}
+        aria-label="Delete Folder"
+        className="rounded p-1 text-neutral-500 opacity-0 hover:bg-neutral-500/15 hover:text-red-500 group-hover/folder:opacity-100"
+      >
+        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+      </button>
     </div>
   )
 }
@@ -235,7 +224,14 @@ export function NotesSidebar() {
   const queryClient = useQueryClient()
   const { data: notes = [], isLoading, isError } = useNotes()
   const { data: folders = [] } = useFolders()
-  const { activeNoteId, setActiveNoteId, createNewNote, isCreatingNote } = useActiveNote()
+  const {
+    activeNoteId,
+    setActiveNoteId,
+    createNewNote,
+    isCreatingNote,
+    searchQuery,
+    setSearchQuery,
+  } = useActiveNote()
   const [noteToDelete, setNoteToDelete] = useState<Note | null>(null)
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null)
   const [openFolderIds, setOpenFolderIds] = useState<Set<string>>(new Set())
@@ -353,7 +349,7 @@ export function NotesSidebar() {
     <NoteItem
       key={note.id}
       note={note}
-      isActive={activeNoteId === note.id}
+      isActive={activeNoteId === note.id && !searchQuery.trim()}
       onSelect={() => setActiveNoteId(note.id)}
       onToggleFavorite={() => handleToggleFavorite(note)}
       onDelete={() => setNoteToDelete(note)}
@@ -362,13 +358,13 @@ export function NotesSidebar() {
 
   return (
     <>
-      <aside className="flex h-full w-full flex-col overflow-hidden border-r border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-[#141414]">
-        <div className="shrink-0 space-y-0.5 p-2">
+      <aside className="flex h-full w-full flex-col overflow-hidden border-r border-divider">
+        <div className="shrink-0 space-y-1.5 p-3.5 pb-2.5">
           <button
             type="button"
             disabled={isCreatingNote}
             onClick={() => void createNewNote()}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 transition hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/5"
+            className="flex w-full items-center justify-start gap-2 rounded-md border border-accent px-2.5 py-1.5 text-sm text-accent transition hover:bg-accent/12 disabled:opacity-50"
           >
             <NotebookPen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{isCreatingNote ? 'Creating…' : 'New Note'}</span>
@@ -389,27 +385,39 @@ export function NotesSidebar() {
               }}
               onBlur={handleCreateFolder}
               placeholder="Folder name"
-              className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+              className="w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-ink outline-none focus:border-accent"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsAddingFolder(true)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+              className="flex w-full items-center justify-start gap-2 rounded-md border border-divider px-2.5 py-1.5 text-sm text-ink transition hover:bg-neutral-500/10"
             >
-              <FolderPlus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <FolderPlus className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.75} />
               <span>New Folder</span>
             </button>
           )}
         </div>
 
+        <div className="shrink-0 px-3.5 pb-2.5">
+          <div className="flex items-center gap-2 rounded-md border border-divider bg-surface px-2.5 py-1.5 focus-within:border-accent">
+            <Search className="h-3.5 w-3.5 shrink-0 text-neutral-500" strokeWidth={1.75} />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search notes"
+              className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-neutral-500"
+            />
+          </div>
+        </div>
+
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
           {isLoading && (
-            <p className="px-4 py-2 text-sm text-gray-500 dark:text-gray-500">Loading notes…</p>
+            <p className="px-4 py-2 text-sm text-neutral-500">Loading notes…</p>
           )}
 
           {isError && (
-            <p className="px-4 py-2 text-sm text-red-600 dark:text-red-400">Failed to load notes.</p>
+            <p className="px-4 py-2 text-sm text-red-500">Failed to load notes.</p>
           )}
 
           {!isLoading && !isError && favoriteNotes.length > 0 && (
@@ -418,7 +426,7 @@ export function NotesSidebar() {
 
           {!isLoading && !isError && folders.length > 0 && (
             <section className="px-2">
-              <h2 className="px-2 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-500">
+              <h2 className="px-2 pb-1.5 pt-3.5 text-[10px] font-medium uppercase tracking-widest text-neutral-600">
                 Folders
               </h2>
               <ul className="space-y-0.5">
@@ -437,7 +445,7 @@ export function NotesSidebar() {
                         onDelete={() => setFolderToDelete(folder)}
                       />
                       {isOpen && folderNotes.length > 0 && (
-                        <ul className="ml-4 space-y-0.5 border-l border-gray-200 pl-1 dark:border-gray-800">
+                        <ul className="ml-4 space-y-0.5 border-l border-divider pl-1">
                           {folderNotes.map(renderNote)}
                         </ul>
                       )}
@@ -456,7 +464,7 @@ export function NotesSidebar() {
               {unfiledNotes.length > 0 ? (
                 unfiledNotes.map(renderNote)
               ) : (
-                <li className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-500">No notes yet</li>
+                <li className="px-2.5 py-1.5 text-sm text-neutral-500">No notes yet</li>
               )}
             </SidebarSection>
           )}

@@ -9,7 +9,7 @@ export function SaveIndicator({ status }: SaveIndicatorProps) {
   if (status === 'idle') return null
 
   return (
-    <div className="flex items-center gap-1.5 text-xs text-gray-500 transition-opacity dark:text-gray-400">
+    <div className="flex items-center gap-1.5 text-xs text-neutral-600 transition-opacity dark:text-neutral-400">
       {status === 'saving' && (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -18,7 +18,7 @@ export function SaveIndicator({ status }: SaveIndicatorProps) {
       )}
       {status === 'saved' && (
         <>
-          <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+          <Check className="h-3.5 w-3.5 text-emerald-500" />
           <span>Saved to cloud</span>
         </>
       )}

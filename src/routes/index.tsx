@@ -54,19 +54,17 @@ function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4 text-ink">
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-        <h1 className="mb-6 text-center text-2xl font-semibold text-gray-900 dark:text-white">
-          NoteTaker
-        </h1>
+      <div className="w-full max-w-sm rounded-lg border border-divider bg-surface p-8 shadow-nt-sm">
+        <h1 className="mb-6 text-center text-2xl font-semibold text-ink">Note Taker</h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="email" className="mb-1 block text-sm text-neutral-600 dark:text-neutral-300">
               Email
             </label>
             <input
@@ -75,12 +73,12 @@ function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+              className="w-full rounded-md border border-divider bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="password" className="mb-1 block text-sm text-neutral-600 dark:text-neutral-300">
               Password
             </label>
             <input
@@ -90,16 +88,16 @@ function LoginPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+              className="w-full rounded-md border border-divider bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             />
           </div>
 
           {authMutation.error && (
-            <p className="text-sm text-red-600 dark:text-red-400">{authMutation.error.message}</p>
+            <p className="text-sm text-red-500">{authMutation.error.message}</p>
           )}
 
           {authMutation.isSuccess && authMutation.data?.needsConfirmation && (
-            <p className="text-sm text-green-700 dark:text-green-400">
+            <p className="text-sm text-emerald-500">
               Account created. Check your email to confirm, then sign in.
             </p>
           )}
@@ -107,7 +105,7 @@ function LoginPage() {
           <button
             type="submit"
             disabled={authMutation.isPending}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="w-full rounded-md border border-accent px-4 py-2 text-sm text-accent transition hover:bg-accent/12 disabled:opacity-50"
           >
             {authMutation.isPending
               ? 'Loading...'
@@ -117,7 +115,7 @@ function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
+        <p className="mt-4 text-center text-sm text-neutral-600 dark:text-neutral-400">
           {mode === 'signin' ? "Don't have an account?" : 'Already have an account?'}{' '}
           <button
             type="button"
@@ -125,7 +123,7 @@ function LoginPage() {
               setMode(mode === 'signin' ? 'signup' : 'signin')
               authMutation.reset()
             }}
-            className="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            className="font-medium text-accent hover:underline"
           >
             {mode === 'signin' ? 'Create account' : 'Sign in'}
           </button>

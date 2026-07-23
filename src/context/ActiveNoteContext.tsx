@@ -12,6 +12,8 @@ type ActiveNoteContextValue = {
   isCreatingNote: boolean
   saveStatus: SaveStatus
   setSaveStatus: (status: SaveStatus) => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
 }
 
 const ActiveNoteContext = createContext<ActiveNoteContextValue | null>(null)
@@ -24,8 +26,14 @@ export function ActiveNoteProvider({
   children: ReactNode
 }) {
   const queryClient = useQueryClient()
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(null)
+  const [activeNoteId, setActiveNoteIdState] = useState<string | null>(null)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const setActiveNoteId = useCallback((id: string | null) => {
+    setSearchQuery('')
+    setActiveNoteIdState(id)
+  }, [])
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -68,6 +76,8 @@ export function ActiveNoteProvider({
         isCreatingNote: createMutation.isPending,
         saveStatus,
         setSaveStatus,
+        searchQuery,
+        setSearchQuery,
       }}
     >
       {children}

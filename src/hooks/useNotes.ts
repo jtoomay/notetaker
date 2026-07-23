@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getCurrentUserId } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import type { Note } from '../types/notes'
+import { stripHtml, truncate } from '../utils/format'
 
 async function fetchNotes(): Promise<Note[]> {
   const userId = await getCurrentUserId()
@@ -23,19 +24,28 @@ export function useNotes() {
   })
 }
 
-function stripHtml(html: string): string {
-  if (!html.includes('<')) return html
-
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  return doc.body.textContent ?? ''
-}
-
 export function getNoteLabel(note: Note): string {
   const subject = note.subject.trim()
   if (subject) return subject
 
   const body = stripHtml(note.body).trim()
-  if (body) return body.length > 48 ? `${body.slice(0, 48)}…` : body
+  if (body) return truncate(body, 48)
 
   return 'Untitled note'
+}
+
+export function getNotePreview(note: Note): string {
+  const body = stripHtml(note.body).trim()
+  return body ? truncate(body, 80) : ''
+}
+
+export function searchNotes(notes: Note[], query: string): Note[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+
+  return notes.filter((note) => {
+    const subject = note.subject.toLowerCase()
+    const body = stripHtml(note.body).toLowerCase()
+    return subject.includes(q) || body.includes(q)
+  })
 }
