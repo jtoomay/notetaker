@@ -1,7 +1,9 @@
 import { useEditor, EditorContent } from '@tiptap/react'
+import type { EditorView } from '@tiptap/pm/view'
 import type { ReactNode } from 'react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
+import Image from '@tiptap/extension-image'
 import { useEffect } from 'react'
 import {
   Bold,
@@ -14,6 +16,20 @@ import {
   Quote,
   Underline,
 } from 'lucide-react'
+import { uploadNoteImage } from '../lib/storage'
+
+function insertUploadedImage(view: EditorView, file: File, pos: number) {
+  void uploadNoteImage(file)
+    .then((src) => {
+      const { schema } = view.state
+      const node = schema.nodes.image.create({ src, alt: file.name })
+      const tr = view.state.tr.insert(Math.min(pos, view.state.doc.content.size), node)
+      view.dispatch(tr)
+    })
+    .catch((error) => {
+      console.error('Failed to upload image', error)
+    })
+}
 
 type RichTextEditorProps = {
   content: string
@@ -27,12 +43,38 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
       Placeholder.configure({
         placeholder: 'Start writing…',
       }),
+      Image.configure({
+        HTMLAttributes: { class: 'rounded-md' },
+      }),
     ],
     content,
     editorProps: {
       attributes: {
         class:
           'max-w-none min-h-[320px] px-3.5 py-4 text-[15px] leading-relaxed text-ink focus:outline-none',
+      },
+      handlePaste: (view, event) => {
+        const file = Array.from(event.clipboardData?.items ?? [])
+          .find((item) => item.type.startsWith('image/'))
+          ?.getAsFile()
+
+        if (!file) return false
+
+        event.preventDefault()
+        insertUploadedImage(view, file, view.state.selection.from)
+        return true
+      },
+      handleDrop: (view, event) => {
+        const file = Array.from(event.dataTransfer?.files ?? []).find((f) =>
+          f.type.startsWith('image/'),
+        )
+
+        if (!file) return false
+
+        event.preventDefault()
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+        insertUploadedImage(view, file, pos ?? view.state.selection.from)
+        return true
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
